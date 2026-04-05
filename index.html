@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌟 영어 지문 마스터 퀴즈 🌟</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        /* 주아체(Jua) 적용 및 전체 디자인 */
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #fff9e6; /* 연한 노랑 배경 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #5d5d5d;
+        }
+        #game-container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 40px;
+            box-shadow: 0 15px 0px #ffcc00; /* 입체감 있는 그림자 */
+            border: 6px solid #ffcc00;
+            text-align: center;
+            width: 90%;
+            max-width: 650px;
+            position: relative;
+        }
+        h1 { color: #e67e22; font-size: 2.5rem; margin-top: 0; }
+        .hidden { display: none; }
+        
+        input[type="text"] {
+            padding: 12px;
+            font-size: 1.3rem;
+            border-radius: 15px;
+            border: 3px solid #ffd966;
+            width: 80%;
+            margin-bottom: 20px;
+            font-family: 'Jua', sans-serif;
+            outline: none;
+            text-align: center;
+        }
+        button {
+            padding: 12px 30px;
+            font-size: 1.4rem;
+            background-color: #ff9f43;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Jua', sans-serif;
+            transition: 0.2s;
+            box-shadow: 0 5px 0 #d35400;
+            margin: 5px;
+        }
+        button:hover { background-color: #ffaf40; transform: translateY(-2px); }
+        button:active { transform: translateY(2px); box-shadow: none; }
+
+        .question { font-size: 1.6rem; margin-bottom: 25px; color: #2d3436; line-height: 1.4; word-break: keep-all; }
+        .options-grid { display: grid; gap: 12px; }
+        .option-btn { 
+            background-color: #f1f2f6; 
+            color: #2f3542; 
+            border: 2px solid #dfe4ea; 
+            box-shadow: 0 4px 0 #ced6e0; 
+            font-size: 1.2rem;
+        }
+        
+        .feedback { margin-top: 20px; font-size: 1.5rem; min-height: 40px; }
+        .score-board { position: absolute; top: 15px; right: 25px; font-size: 1.2rem; color: #e67e22; }
+        .progress { font-size: 1.1rem; color: #a4b0be; margin-bottom: 10px; }
+        #masked-hint { 
+            color: #747d8c; 
+            background: #f9f9f9; 
+            padding: 15px; 
+            border-radius: 15px; 
+            border: 2px dashed #ffd966; 
+            margin-bottom: 15px; 
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1>🦁 영어 퀴즈 탐험대</h1>
+        <p style="font-size: 1.4rem;">탐험가의 이름을 알려줘!</p>
+        <input type="text" id="user-name" placeholder="이름을 입력하세요">
+        <br>
+        <button onclick="startGame()">게임 시작하기!</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="score-board">💰 점수: <span id="score">0</span></div>
+        <div class="progress" id="progress-text">세트 1 - 문제 1/12</div>
+        <div class="quiz-box">
+            <div class="question" id="question-text">질문 영역</div>
+            <div id="masked-hint" class="hidden"></div>
+            <div id="input-area"></div>
+            <div id="options-area" class="options-grid"></div>
+            <div id="feedback-text" class="feedback"></div>
+            <br>
+            <button id="next-btn" class="hidden" onclick="loadQuestion()">다음 단계로 👉</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1>🎊 미션 클리어! 🎊</h1>
+        <p id="final-msg" style="font-size: 1.8rem;"></p>
+        <button onclick="location.reload()">처음부터 다시하기 🔄</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { en: "Again, you're gone off on a different path than mine.", ko: "또다시 당신은 나와 다른 길로 갔네요." },
+        { en: "I'm left behind wondering if I should follow.", ko: "나는 뒤에 남겨져 당신을 따라야 하는 걸까 생각해요." },
+        { en: "You had to go.", ko: "당신은 가야 했던 거죠." },
+        { en: "And, of course, it's always fine.", ko: "물론, 언제든 그래도 괜찮아요." },
+        { en: "I probably could catch up with you tomorrow.", ko: "내일이면 당신을 따라잡을 수 있을지도 몰라요." },
+        { en: "But is this what it feels like to be growing apart?", ko: "그런데 이런 게 사이가 멀어지는 느낌인 걸까요?" },
+        { en: "When did I become the one who's always chasing your heart?", ko: "언제부터 나는 늘 당신 마음을 뒤쫓는 사람이 된 걸까요?" },
+        { en: "Now I turn around and find I am lost in the woods.", ko: "지금 뒤를 돌아보니 나는 숲속에서 길을 잃었네요." },
+        { en: "North is south, right is left when you're gone.", ko: "당신이 가 버리고 없으면 북쪽이 남쪽이 되고 오른쪽이 왼쪽이 돼요." },
+        { en: "I'm the one who sees you home.", ko: "나는 당신을 집에 데려다주는 사람이에요." },
+        { en: "But now I'm lost in the woods.", ko: "그런데 지금 난 숲에서 길을 잃었어요." },
+        { en: "And I don't know what path you are on.", ko: "그리고 당신이 어느 길에 있는지 몰라요." }
+    ];
+
+    let userName = "";
+    let score = 0;
+    let currentSet = 1;
+    let currentIndex = 0;
+
+    function startGame() {
+        userName = document.getElementById('user-name').value || "탐험가";
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function maskText(text, percent) {
+        if (percent === 0) return text;
+        if (percent === 100) return "[ 전체 문장을 영어로 써보세요! ]";
+        
+        let words = text.split(' ');
+        let maskCount = Math.ceil(words.length * (percent / 100));
+        let indices = Array.from({length: words.length}, (_, i) => i);
+        indices.sort(() => Math.random() - 0.5);
+        let targetIndices = indices.slice(0, maskCount);
+        
+        return words.map((word, idx) => targetIndices.includes(idx) ? "____" : word).join(' ');
+    }
+
+    function loadQuestion() {
+        if (currentIndex >= quizData.length) {
+            currentSet++;
+            currentIndex = 0;
+        }
+
+        if (currentSet > 4) {
+            showResult();
+            return;
+        }
+
+        const data = quizData[currentIndex];
+        const qText = document.getElementById('question-text');
+        const optArea = document.getElementById('options-area');
+        const inpArea = document.getElementById('input-area');
+        const hintBox = document.getElementById('masked-hint');
+        const nextBtn = document.getElementById('next-btn');
+        const feedback = document.getElementById('feedback-text');
+        
+        optArea.innerHTML = "";
+        inpArea.innerHTML = "";
+        feedback.innerText = "";
+        hintBox.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+
+        document.getElementById('progress-text').innerText = `세트 ${currentSet} - 문제 ${currentIndex + 1}/${quizData.length}`;
+
+        if (currentSet === 1) {
+            qText.innerHTML = `<span style="color:#ff9f43">[세트 1]</span> 뜻을 골라보세요!<br><br>"${data.en}"`;
+            let choices = [data.ko];
+            while(choices.length < 3) {
+                let randomKo = quizData[Math.floor(Math.random() * quizData.length)].ko;
+                if(!choices.includes(randomKo)) choices.push(randomKo);
+            }
+            choices.sort(() => Math.random() - 0.5);
+
+            choices.forEach(choice => {
+                let btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.innerText = choice;
+                btn.onclick = () => checkAnswer(choice === data.ko);
+                optArea.appendChild(btn);
+            });
+        } else {
+            let maskRate = currentSet === 2 ? 20 : (currentSet === 3 ? 50 : 100);
+            let setTitle = currentSet === 4 ? "영작하기" : "빈칸 채우기";
+            qText.innerHTML = `<span style="color:#ff9f43">[세트 ${currentSet}]</span> ${setTitle}<br><br>"${data.ko}"`;
+            
+            hintBox.innerText = maskText(data.en, maskRate);
+            hintBox.classList.remove('hidden');
+
+            let input = document.createElement('input');
+            input.type = "text";
+            input.id = "user-answer";
+            input.placeholder = "여기에 정답을 입력!";
+            input.onkeypress = (e) => { if(e.key === 'Enter') submitShortAnswer(data.en); };
+            inpArea.appendChild(input);
+
+            let subBtn = document.createElement('button');
+            subBtn.innerText = "확인!";
+            subBtn.onclick = () => submitShortAnswer(data.en);
+            inpArea.appendChild(subBtn);
+            input.focus();
+        }
+    }
+
+    function submitShortAnswer(correctEn) {
+        let userAns = document.getElementById('user-answer').value.trim().toLowerCase();
+        let cleanCorrect = correctEn.toLowerCase().replace(/[.,?!]/g, "").replace(/\s+/g, " ");
+        let cleanUser = userAns.replace(/[.,?!]/g, "").replace(/\s+/g, " ");
+        
+        checkAnswer(cleanUser === cleanCorrect);
+    }
+
+    function checkAnswer(isCorrect) {
+        const feedback = document.getElementById('feedback-text');
+        const nextBtn = document.getElementById('next-btn');
+        
+        if (isCorrect) {
+            feedback.innerText = "✨ 정답이야! 대단해!";
+            feedback.style.color = "#27ae60";
+            score += 10;
+            document.getElementById('score').innerText = score;
+        } else {
+            feedback.innerHTML = `<span style="color:#e74c3c">😢 아까워! 정답은:</span><br><small style="font-size:1.1rem; color:#555;">${quizData[currentIndex].en}</small>`;
+        }
+        
+        document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+        if(document.getElementById('user-answer')) document.getElementById('user-answer').disabled = true;
+
+        currentIndex++;
+        nextBtn.classList.remove('hidden');
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-msg').innerText = `${userName} 탐험가의 총점: ${score}점!`;
+    }
+</script>
+
+</body>
+</html>
